@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Vesper registry index.json",
+  "type": "object",
+  "required": ["plugins"],
+  "properties": {
+    "plugins": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "version", "downloadUrl", "sha256"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}$" },
+          "name": { "type": "string", "minLength": 1 },
+          "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$" },
+          "description": { "type": "string" },
+          "author": { "type": "string" },
+          "capabilities": { "type": "array", "items": { "enum": ["catalog", "stream_resolver", "lyrics", "scrobbler"] } },
+          "permissions": { "type": "object" },
+          "minAppVersion": { "type": "string" },
+          "downloadUrl": { "type": "string", "pattern": "^https://" },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "signature": { "type": "string", "minLength": 1 },
+          "changelog": { "type": "string" }
+        }
+      }
+    }
+  }
+}

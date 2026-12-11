@@ -1,0 +1,23 @@
+{
+  "id": "listenbrainz-scrobbler",
+  "name": "ListenBrainz Scrobbler",
+  "version": "0.1.0",
+  "description": "Submits now-playing and listens to ListenBrainz.",
+  "author": "Vesper Contributors",
+  "capabilities": ["scrobbler"],
+  "apiVersion": 2,
+  "entry": "main.js",
+  "minAppVersion": "0.1.0",
+  "permissions": {
+    "network": ["api.listenbrainz.org"],
+    "secrets": true
+  },
+  "settings": [
+    {
+      "key": "userToken",
+      "label": "ListenBrainz user token",
+      "kind": "secret",
+      "description": "Find your token at https://listenbrainz.org/settings/"
+    }
+  ]
+}

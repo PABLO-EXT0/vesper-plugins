@@ -1,0 +1,13 @@
+{
+  "name": "vesper-plugins",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "validate": "node scripts/validate.mjs",
+    "test": "node --test scripts/test-plugins.mjs",
+    "build": "node scripts/build-package.mjs",
+    "index": "node scripts/generate-index.mjs"
+  }
+}
