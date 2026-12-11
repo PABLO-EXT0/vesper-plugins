@@ -7,7 +7,8 @@ import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { ROOT, validateSchema, readJson } from "./lib.mjs";
 import { validateAll } from "./validate.mjs";
-import { buildPackage } from "./build-package.mjs";
+import crypto from "node:crypto";
+import { buildPackage, packageBytes } from "./build-package.mjs";
 
 const dir = path.join(ROOT, "plugins/listenbrainz-scrobbler");
 const source = fs.readFileSync(path.join(dir, "main.js"), "utf8");
@@ -82,4 +83,19 @@ test("package has plugin.json at zip root and is deterministic", () => {
 test("schema validator rejects bad manifest", () => {
   const schema = readJson(path.join(ROOT, "schema/plugin.schema.json"));
   assert.ok(validateSchema(schema, { id: "x" }).length > 0);
+});
+
+test("published version with changed content is rejected on PRs", () => {
+  const indexPath = path.join(ROOT, "index.json");
+  const orig = fs.readFileSync(indexPath, "utf8");
+  const m = readJson(path.join(dir, "plugin.json"));
+  const entry = (sha256) => ({ id: m.id, name: m.name, version: m.version, description: m.description, author: m.author, capabilities: m.capabilities, permissions: m.permissions ?? {}, downloadUrl: "https://example.com/x.vplugin", sha256, signature: "sig" });
+  try {
+    const good = crypto.createHash("sha256").update(packageBytes(m.id)).digest("hex");
+    fs.writeFileSync(indexPath, JSON.stringify({ plugins: [entry(good)] }));
+    assert.deepEqual(validateAll({ checkPublished: true }), []);
+    fs.writeFileSync(indexPath, JSON.stringify({ plugins: [entry("0".repeat(64))] }));
+    assert.ok(validateAll({ checkPublished: true }).some((e) => /already published/.test(e)));
+    assert.ok(!validateAll().some((e) => /already published/.test(e)));
+  } finally { fs.writeFileSync(indexPath, orig); }
 });

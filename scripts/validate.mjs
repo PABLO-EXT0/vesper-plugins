@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 // Validates every plugins/<id>/plugin.json and index.json. Exit 1 on any problem.
 import fs from "node:fs";
+import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { packageBytes } from "./build-package.mjs";
 import { ROOT, PLUGINS_DIR, listPluginDirs, readJson, validateSchema, compareVersions, parseSemver } from "./lib.mjs";
 
-export function validateAll() {
+// checkPublished (PRs): a plugin whose version equals the published index.json entry must be byte-identical.
+export function validateAll({ checkPublished = false } = {}) {
   const errors = [];
   const pluginSchema = readJson(path.join(ROOT, "schema/plugin.schema.json"));
   const indexSchema = readJson(path.join(ROOT, "schema/index.schema.json"));
@@ -40,6 +43,10 @@ export function validateAll() {
       const m = manifests.get(p.id);
       if (!m) { errors.push(`${at}: no plugins/${p.id} directory`); continue; }
       if (parseSemver(p.version) && parseSemver(m.version) && compareVersions(p.version, m.version) > 0) errors.push(`${at}: version ${p.version} is newer than plugin.json ${m.version}`);
+      if (checkPublished && m.version === p.version && p.sha256) {
+        const sha = crypto.createHash("sha256").update(packageBytes(p.id)).digest("hex");
+        if (sha !== p.sha256) errors.push(`${at}: content changed but version ${p.version} is already published; bump the version in plugin.json`);
+      }
       if (!p.signature) errors.push(`${at}: signature missing (official registry requires signatures)`);
     }
   }
@@ -47,7 +54,7 @@ export function validateAll() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const errors = validateAll();
+  const errors = validateAll({ checkPublished: process.argv.includes("--check-published") });
   if (errors.length) { console.error(errors.map((e) => `ERROR ${e}`).join("\n")); process.exit(1); }
   console.log(`OK: ${listPluginDirs().length} plugin(s), index.json valid`);
 }

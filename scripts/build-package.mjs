@@ -58,13 +58,17 @@ export function zipStore(files) {
   return Buffer.concat([...locals, cd, end]);
 }
 
-export function buildPackage(id) {
+export function packageBytes(id) {
   const dir = path.join(PLUGINS_DIR, id);
-  const manifest = readJson(path.join(dir, "plugin.json"));
   const files = walk(dir).map((name) => ({ name, data: fs.readFileSync(path.join(dir, name)) }));
+  return zipStore(files);
+}
+
+export function buildPackage(id) {
+  const manifest = readJson(path.join(PLUGINS_DIR, id, "plugin.json"));
   fs.mkdirSync(DIST_DIR, { recursive: true });
   const out = path.join(DIST_DIR, packageName(id, manifest.version));
-  fs.writeFileSync(out, zipStore(files));
+  fs.writeFileSync(out, packageBytes(id));
   return out;
 }
 
