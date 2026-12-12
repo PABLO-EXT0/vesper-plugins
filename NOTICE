@@ -1,0 +1,7 @@
+Vesper plugins
+
+plugins/spotify-import
+  Written from the public Spotify Web API reference and OAuth documentation
+  (https://developer.spotify.com/documentation/web-api, RFC 6749, RFC 7636, RFC 8252).
+  No third-party source code was copied or adapted. Spotify is a trademark of Spotify AB;
+  this project is not affiliated with or endorsed by Spotify.

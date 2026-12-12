@@ -7,6 +7,22 @@ import { fileURLToPath } from "node:url";
 import { packageBytes } from "./build-package.mjs";
 import { ROOT, PLUGINS_DIR, listPluginDirs, readJson, validateSchema, compareVersions, parseSemver } from "./lib.mjs";
 
+// Mirrors the host's manifest checks for the `oauth` block.
+export function validateOauth(m) {
+  const errs = [];
+  const o = m.oauth;
+  if (!m.permissions?.secrets) errs.push("oauth requires permissions.secrets=true");
+  for (const k of ["authorizeUrl", "tokenUrl"]) {
+    let u;
+    try { u = new URL(o[k]); } catch { errs.push(`oauth.${k} is not a valid url`); continue; }
+    if (u.protocol !== "https:" || u.username || u.password || u.hash) errs.push(`oauth.${k} must be a plain https url`);
+    else if (!(m.permissions?.network ?? []).some((h) => h.toLowerCase() === u.hostname)) errs.push(`oauth.${k} host "${u.hostname}" must be listed in permissions.network`);
+  }
+  const key = o.clientIdSetting ?? "clientId";
+  if (!(m.settings ?? []).some((s) => s.key === key)) errs.push(`oauth.clientIdSetting "${key}" must name a declared setting`);
+  return errs;
+}
+
 // checkPublished (PRs): a plugin whose version equals the published index.json entry must be byte-identical.
 export function validateAll({ checkPublished = false } = {}) {
   const errors = [];
@@ -28,6 +44,8 @@ export function validateAll({ checkPublished = false } = {}) {
     if (!fs.existsSync(path.join(dir, "README.md"))) errors.push(`plugins/${id}: README.md missing`);
     if (m.permissions?.network?.some((h) => h === "*" || /^\d+\.\d+\.\d+\.\d+$/.test(h) || h === "localhost")) errors.push(`${file}: network permission must be a host name, not "*"/IP/localhost`);
     if ((m.settings ?? []).some((s) => s.kind === "secret") && !m.permissions?.secrets) errors.push(`${file}: secret setting requires permissions.secrets=true`);
+    if (m.capabilities?.includes("playlist_import") && !m.permissions?.playlistWrite) errors.push(`${file}: playlist_import requires permissions.playlistWrite=true`);
+    if (m.oauth) errors.push(...validateOauth(m).map((e) => `${file}: ${e}`));
     manifests.set(id, m);
   }
   const indexPath = path.join(ROOT, "index.json");
