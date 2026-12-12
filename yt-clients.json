@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "clients": [
+    {
+      "clientId": "101",
+      "name": "VISIONOS",
+      "version": "1.02",
+      "osName": "visionOS",
+      "osVersion": "26.5.23O471",
+      "deviceMake": "Apple",
+      "deviceModel": "RealityDevice17,1",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+      "params": null,
+      "requires_po_token": false,
+      "order": 0
+    },
+    {
+      "clientId": "5",
+      "name": "IOS",
+      "version": "21.26.4",
+      "osName": "iPhone",
+      "osVersion": "18.3.2.22D82",
+      "deviceMake": "Apple",
+      "deviceModel": "iPhone16,2",
+      "userAgent": "com.google.ios.youtube/21.26.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+      "params": null,
+      "requires_po_token": true,
+      "order": 10
+    },
+    {
+      "clientId": "28",
+      "name": "ANDROID_VR",
+      "version": "1.65.10",
+      "osName": "Android",
+      "osVersion": "12L",
+      "deviceMake": "Oculus",
+      "deviceModel": "Quest 3",
+      "androidSdkVersion": 32,
+      "userAgent": "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+      "params": null,
+      "requires_po_token": true,
+      "order": 20
+    },
+    {
+      "clientId": "75",
+      "name": "TVHTML5_SIMPLY",
+      "version": "1.0",
+      "osName": "Cobalt",
+      "osVersion": "22",
+      "userAgent": "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/Version",
+      "params": null,
+      "requires_po_token": true,
+      "order": 30
+    }
+  ]
+}
