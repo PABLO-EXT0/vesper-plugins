@@ -19,6 +19,25 @@
       "downloadUrl": "https://github.com/PABLO-EXT0/vesper-plugins/releases/download/listenbrainz-scrobbler-v0.1.0/listenbrainz-scrobbler-0.1.0.vplugin",
       "sha256": "206b0d3a8d6755ea2834d61a47ea83f62227c8b9ff07a0558cde66eab955a3e5",
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTdUFWL2ZGYlVtR0luYzZ0U2RQUkx5UWNtU3FEZ3FEeTNtSHJHeldES2tHMHlaUWhaaWJ6Zk5oSElJWVMzZ1plcFR1Z2w3U3IyVUxQNlk1WDIxSDNNZ3FRQS9kdC9OVndBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDY2Mjk4CWZpbGU6bGlzdGVuYnJhaW56LXNjcm9iYmxlci0wLjEuMC52cGx1Z2luCkk1c2dpRjZtTk9MVDN3bUlnT2EwRWt5L25qOEVEYlZ6aGRhcHZxVjJpQnBvSDBpQ09yZEp4NGg3YU9MOEZlUVdLT0hjZGJZanRJYVlMbjVYQ0J3QkRRPT0K"
+    },
+    {
+      "id": "lrclib-lyrics",
+      "name": "LRCLIB Lyrics",
+      "version": "0.1.0",
+      "description": "Time-synced and plain-text lyrics from LRCLIB.",
+      "author": "Vesper Contributors",
+      "capabilities": [
+        "lyrics"
+      ],
+      "permissions": {
+        "network": [
+          "lrclib.net"
+        ]
+      },
+      "minAppVersion": "0.1.0",
+      "downloadUrl": "https://github.com/PABLO-EXT0/vesper-plugins/releases/download/lrclib-lyrics-v0.1.0/lrclib-lyrics-0.1.0.vplugin",
+      "sha256": "77499d42ff98d7eecb71d538bfb279c38a0a02ea11254398a6dbf1ca0f33d57d",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTdUFWL2ZGYlVtR0R3NUhxTjNtcHphc3BKa1d6dWxHVmVxeVo4WDRmRzNTdUJ3MmloK0kydE5Nb2NQZnR0dGdFV25PL3hHNVR5RWZxSmZ3am1MRkNhMUJVNHBDOXdsblF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDY4OTkxCWZpbGU6bHJjbGliLWx5cmljcy0wLjEuMC52cGx1Z2luClo3dWZWaVJ5WVQ1dFEvcGV4akdDYmpvUjhGV2tRYTNYeTVnV1cwQ1ZMSDVyTFdvL1lOKytWVitoblJKU2ZSMzBJYUpzNkxFVDNKS0IxaXhXQjQzakR3PT0K"
     }
   ]
 }
