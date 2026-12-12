@@ -1,1 +1,24 @@
-{"plugins":[]}
+{
+  "plugins": [
+    {
+      "id": "listenbrainz-scrobbler",
+      "name": "ListenBrainz Scrobbler",
+      "version": "0.1.0",
+      "description": "Submits now-playing and listens to ListenBrainz.",
+      "author": "Vesper Contributors",
+      "capabilities": [
+        "scrobbler"
+      ],
+      "permissions": {
+        "network": [
+          "api.listenbrainz.org"
+        ],
+        "secrets": true
+      },
+      "minAppVersion": "0.1.0",
+      "downloadUrl": "https://github.com/PABLO-EXT0/vesper-plugins/releases/download/listenbrainz-scrobbler-v0.1.0/listenbrainz-scrobbler-0.1.0.vplugin",
+      "sha256": "206b0d3a8d6755ea2834d61a47ea83f62227c8b9ff07a0558cde66eab955a3e5",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTdUFWL2ZGYlVtR0luYzZ0U2RQUkx5UWNtU3FEZ3FEeTNtSHJHeldES2tHMHlaUWhaaWJ6Zk5oSElJWVMzZ1plcFR1Z2w3U3IyVUxQNlk1WDIxSDNNZ3FRQS9kdC9OVndBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDY2Mjk4CWZpbGU6bGlzdGVuYnJhaW56LXNjcm9iYmxlci0wLjEuMC52cGx1Z2luCkk1c2dpRjZtTk9MVDN3bUlnT2EwRWt5L25qOEVEYlZ6aGRhcHZxVjJpQnBvSDBpQ09yZEp4NGg3YU9MOEZlUVdLT0hjZGJZanRJYVlMbjVYQ0J3QkRRPT0K"
+    }
+  ]
+}
