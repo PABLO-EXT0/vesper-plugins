@@ -1,0 +1,14 @@
+{
+  "id": "lrclib-lyrics",
+  "name": "LRCLIB Lyrics",
+  "version": "0.1.0",
+  "description": "Time-synced and plain-text lyrics from LRCLIB.",
+  "author": "Vesper Contributors",
+  "capabilities": ["lyrics"],
+  "apiVersion": 2,
+  "entry": "main.js",
+  "minAppVersion": "0.1.0",
+  "permissions": {
+    "network": ["lrclib.net"]
+  }
+}
