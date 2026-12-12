@@ -14,7 +14,10 @@ Create `plugins/<id>/` containing `plugin.json`, `main.js` and `README.md`. The 
 }
 ```
 
-Plugin API v2 supports only the `scrobbler` capability for JavaScript plugins. `main.js` defines the globals `nowPlaying(track)` and `scrobble(track, playedAtUnix)`; either may be async. Throw an error to report a failure (the host logs it). `track` is JSON: `id, pluginId, title, artists[], album?, albumId?, durationMs, isrc?, artworkUrl?, explicit?`.
+Plugin API v2 supports the `scrobbler` and `lyrics` capabilities for JavaScript plugins. Any exported function may be async. Throw an error to report a failure (the host logs it). `track` is JSON: `id, pluginId, title, artists[], album?, albumId?, durationMs, isrc?, artworkUrl?, explicit?`.
+
+- `scrobbler`: `main.js` defines the globals `nowPlaying(track)` and `scrobble(track, playedAtUnix)`.
+- `lyrics`: `main.js` defines the global `getLyrics(track)`, returning `{ synced?: [{ timeMs, text }], plain?: string }`, or `null`/`undefined` when there are no lyrics. `timeMs` is the line start in milliseconds (negative or non-finite entries and blank lines are dropped; lines are sorted by the host). If only `plain` is returned the lyrics are shown unsynced. Installed lyrics plugins are tried before the built-in LRCLIB provider; returning nothing or throwing falls through to the next provider. See `plugins/lrclib-lyrics` for an example.
 
 ## Sandbox and host API
 
