@@ -1,0 +1,79 @@
+name: publish
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugins/**"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Check signing secrets
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          missing=""
+          [ -n "$KEY" ] || missing="$missing TAURI_SIGNING_PRIVATE_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secret:$missing (the password secret may be empty). Add them under Settings > Secrets and variables > Actions (see docs/SIGNING.md)."
+            exit 1
+          fi
+      - run: node scripts/validate.mjs
+      - run: node --test scripts/test-plugins.mjs
+      - name: Build packages
+        run: node scripts/build-package.mjs
+      - name: Sign and release new versions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for dir in plugins/*/; do
+            id=$(basename "$dir")
+            version=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version)' "plugins/$id/plugin.json")
+            tag="$id-v$version"
+            pkg="dist/$id-$version.vplugin"
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "Release $tag exists; verifying its assets."
+              local_sha=$(sha256sum "$pkg" | cut -d' ' -f1)
+              gh release download "$tag" -p "*.sig" -p "*.vplugin" -D dist --clobber
+              released_sha=$(sha256sum "dist/$id-$version.vplugin" | cut -d' ' -f1)
+              if [ "$local_sha" != "$released_sha" ]; then
+                echo "::error::$tag is already released but its content changed (released $released_sha, built $local_sha). Bump the version."
+                exit 1
+              fi
+              continue
+            fi
+            # The CLI reads the key and password from the environment (nothing is printed).
+            npx --yes @tauri-apps/cli@2.13.0 signer sign "$pkg" >/dev/null
+            test -s "$pkg.sig" || { echo "::error::signing $pkg failed"; exit 1; }
+            gh release create "$tag" "$pkg" "$pkg.sig" \
+              --title "$id $version" --notes "Release of $id $version." --target "$GITHUB_SHA"
+          done
+      - name: Regenerate index.json
+        run: |
+          node scripts/generate-index.mjs
+          node scripts/validate.mjs
+      - name: Commit index.json
+        run: |
+          if git diff --quiet -- index.json; then
+            echo "index.json unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.json
+          git commit -m "chore: update registry index [skip ci]"
+          git push origin HEAD:main
