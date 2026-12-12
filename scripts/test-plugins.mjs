@@ -6,7 +6,7 @@ import vm from "node:vm";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { ROOT, validateSchema, readJson } from "./lib.mjs";
-import { validateAll } from "./validate.mjs";
+import { validateAll, validateOauth } from "./validate.mjs";
 import crypto from "node:crypto";
 import { buildPackage, packageBytes } from "./build-package.mjs";
 
@@ -175,4 +175,128 @@ test("lrclib-lyrics rate limiting throws, empty title returns null, only lrclib.
   assert.equal(p.getLyrics({ title: "T/&?", artists: [] }), null);
   for (const c of p.calls) assert.equal(new URL(c.url).hostname, "lrclib.net");
   assert.match(p.calls[0].url, /q=T%2F%26%3F$/);
+});
+
+// ---- spotify-import ----
+const spDir = path.join(ROOT, "plugins/spotify-import");
+const spSource = fs.readFileSync(path.join(spDir, "main.js"), "utf8");
+
+// route(path, query) -> {status, body}; every request is recorded.
+function loadSpotify(route, token = "AT") {
+  const calls = [];
+  const host = {
+    log() {},
+    oauth: { getAccessToken: () => token },
+    fetch: (url, opts) => {
+      calls.push({ url, opts });
+      const u = new URL(url);
+      const r = route(u.pathname, u.searchParams, u.origin);
+      return { status: r.status ?? 200, body: typeof r.body === "string" ? r.body : JSON.stringify(r.body ?? {}) };
+    },
+  };
+  const ctx = vm.createContext({ host });
+  vm.runInContext(spSource, ctx);
+  const plain = (v) => (v == null ? v : JSON.parse(JSON.stringify(v)));
+  return { calls, listSources: () => plain(ctx.listSources()), fetchPlaylist: (id, c = null) => plain(ctx.fetchPlaylist(id, c)) };
+}
+
+const sTrack = (n, extra = {}) => ({ id: "id" + n, name: "Song " + n, type: "track", duration_ms: 1000 * n, explicit: n % 2 === 0,
+  artists: [{ name: "A" + n }, { name: "B" + n }], album: { name: "Album " + n }, external_ids: { isrc: "ISRC" + n }, ...extra });
+
+test("spotify-import manifest: scopes, hosts, permissions and oauth block are minimal and valid", () => {
+  const m = readJson(path.join(spDir, "plugin.json"));
+  assert.deepEqual(m.capabilities, ["playlist_import"]);
+  assert.deepEqual(m.permissions, { network: ["api.spotify.com", "accounts.spotify.com"], secrets: true, playlistWrite: true });
+  assert.deepEqual(m.oauth.scopes, ["playlist-read-private", "playlist-read-collaborative", "user-library-read"]);
+  assert.equal(m.oauth.authorizeUrl, "https://accounts.spotify.com/authorize");
+  assert.equal(m.oauth.tokenUrl, "https://accounts.spotify.com/api/token");
+  assert.deepEqual(validateOauth(m), []);
+  assert.ok(!JSON.stringify(m).toLowerCase().includes("secret\""), "no client secret setting");
+  const readme = fs.readFileSync(path.join(spDir, "README.md"), "utf8");
+  assert.match(readme, /not been verified against the live Spotify API/);
+  assert.match(readme, /127\.0\.0\.1/);
+});
+
+test("validator rejects playlist_import without playlistWrite and unsafe oauth blocks", () => {
+  const base = readJson(path.join(spDir, "plugin.json"));
+  const bad = [
+    { ...base, oauth: { ...base.oauth, tokenUrl: "http://accounts.spotify.com/api/token" } },
+    { ...base, oauth: { ...base.oauth, tokenUrl: "https://evil.example.com/token" } },
+    { ...base, oauth: { ...base.oauth, clientIdSetting: "nope" } },
+    { ...base, permissions: { ...base.permissions, secrets: false } },
+  ];
+  for (const m of bad) assert.ok(validateOauth(m).length > 0, JSON.stringify(m.oauth));
+  const schema = readJson(path.join(ROOT, "schema/plugin.schema.json"));
+  assert.deepEqual(validateSchema(schema, base), []);
+  assert.ok(validateSchema(schema, { ...base, oauth: { ...base.oauth, scopes: [] } }).length > 0);
+  assert.ok(validateSchema(schema, { ...base, oauth: { ...base.oauth, scopes: ["a b"] } }).length > 0);
+  assert.ok(validateSchema(schema, { ...base, oauth: { ...base.oauth, authorizeUrl: "http://x" } }).length > 0);
+});
+
+test("spotify-import lists Liked Songs first, then playlists across pages", () => {
+  const p = loadSpotify((pth, q) => {
+    if (pth === "/v1/me/tracks") return { body: { total: 42, items: [] } };
+    if (pth === "/v1/me/playlists") {
+      return q.get("offset") === "0"
+        ? { body: { items: [{ id: "pl1", name: "Road", tracks: { total: 7 } }, { id: "bad id!", name: "x" }], next: "more" } }
+        : { body: { items: [{ id: "pl2", name: "Gym", items: { total: 3 } }], next: null } };
+    }
+    return { status: 404 };
+  });
+  assert.deepEqual(p.listSources(), [
+    { id: "liked", name: "Liked Songs", trackCount: 42 },
+    { id: "pl1", name: "Road", trackCount: 7 },
+    { id: "pl2", name: "Gym", trackCount: 3 },
+  ]);
+  for (const c of p.calls) {
+    assert.equal(new URL(c.url).origin, "https://api.spotify.com");
+    assert.equal(c.opts.headers.Authorization, "Bearer AT");
+  }
+});
+
+test("spotify-import maps liked tracks, skips local files and episodes, and paginates with a cursor", () => {
+  const item = (t) => ({ track: t });
+  const p = loadSpotify((pth, q) => {
+    assert.equal(pth, "/v1/me/tracks");
+    const off = Number(q.get("offset"));
+    const last = off >= 50 * 5;
+    return { body: { items: off === 0
+      ? [item(sTrack(1)), item(sTrack(2, { is_local: true })), item(sTrack(3, { type: "episode" })), { track: null }, item(sTrack(4))]
+      : [item(sTrack(5))], next: last ? null : "n" } };
+  });
+  const first = p.fetchPlaylist("liked", null);
+  // 4 pages per call: page 0 maps id1 and id4 (local file, episode and null skipped), pages 1-3 map id5 each
+  assert.deepEqual(first.tracks[0], { id: "id1", title: "Song 1", artists: ["A1", "B1"], album: "Album 1", durationMs: 1000, isrc: "ISRC1", explicit: false });
+  assert.equal(first.tracks.map((t) => t.id).join(), "id1,id4,id5,id5,id5");
+  assert.equal(first.next, "200");
+  assert.equal(p.calls.length, 4);
+  const second = p.fetchPlaylist("liked", first.next);
+  assert.equal(second.next, undefined);
+  assert.equal(new URL(p.calls[4].url).searchParams.get("offset"), "200");
+});
+
+test("spotify-import playlist items: falls back to /items on 404 and reads item.item", () => {
+  const p = loadSpotify((pth) => pth.endsWith("/tracks") ? { status: 404 } : { body: { items: [{ item: sTrack(7) }], next: null } });
+  const r = p.fetchPlaylist("pl1");
+  assert.equal(r.tracks[0].title, "Song 7");
+  assert.deepEqual(p.calls.map((c) => new URL(c.url).pathname), ["/v1/playlists/pl1/tracks", "/v1/playlists/pl1/items"]);
+});
+
+test("spotify-import errors: not signed in, 401, 403, 429, bad ids and cursors, no other hosts", () => {
+  assert.throws(() => loadSpotify(() => ({}), null).listSources(), /Not signed in/);
+  assert.throws(() => loadSpotify(() => ({ status: 401 })).listSources(), /sign in again/);
+  assert.throws(() => loadSpotify(() => ({ status: 403 })).fetchPlaylist("liked"), /User Management/);
+  assert.throws(() => loadSpotify(() => ({ status: 429 })).fetchPlaylist("liked"), /rate limit/);
+  assert.throws(() => loadSpotify(() => ({ status: 500 })).fetchPlaylist("liked"), /HTTP 500/);
+  assert.throws(() => loadSpotify(() => ({ body: "<html>" })).fetchPlaylist("liked"), /invalid JSON/);
+  const p = loadSpotify(() => ({ body: { items: [] } }));
+  assert.throws(() => p.fetchPlaylist("../me", null), /invalid source id/);
+  assert.throws(() => p.fetchPlaylist("liked", "abc"), /invalid cursor/);
+  assert.throws(() => p.fetchPlaylist("liked", "-5"), /invalid cursor/);
+  assert.equal(p.calls.length, 0);
+});
+
+test("spotify-import never logs or stores tokens and requests no audio endpoints", () => {
+  assert.ok(!/host\.log|host\.secrets/.test(spSource));
+  assert.ok(!/audio-features|preview_url|\/me\/player|streams?/i.test(spSource));
 });
