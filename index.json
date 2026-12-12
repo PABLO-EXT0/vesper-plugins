@@ -38,6 +38,28 @@
       "downloadUrl": "https://github.com/PABLO-EXT0/vesper-plugins/releases/download/lrclib-lyrics-v0.1.0/lrclib-lyrics-0.1.0.vplugin",
       "sha256": "77499d42ff98d7eecb71d538bfb279c38a0a02ea11254398a6dbf1ca0f33d57d",
       "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTdUFWL2ZGYlVtR0R3NUhxTjNtcHphc3BKa1d6dWxHVmVxeVo4WDRmRzNTdUJ3MmloK0kydE5Nb2NQZnR0dGdFV25PL3hHNVR5RWZxSmZ3am1MRkNhMUJVNHBDOXdsblF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDY4OTkxCWZpbGU6bHJjbGliLWx5cmljcy0wLjEuMC52cGx1Z2luClo3dWZWaVJ5WVQ1dFEvcGV4akdDYmpvUjhGV2tRYTNYeTVnV1cwQ1ZMSDVyTFdvL1lOKytWVitoblJKU2ZSMzBJYUpzNkxFVDNKS0IxaXhXQjQzakR3PT0K"
+    },
+    {
+      "id": "spotify-import",
+      "name": "Spotify Playlist Import",
+      "version": "0.1.0",
+      "description": "Imports your Spotify playlists and Liked Songs (metadata only) into local Vesper playlists.",
+      "author": "Vesper Contributors",
+      "capabilities": [
+        "playlist_import"
+      ],
+      "permissions": {
+        "network": [
+          "api.spotify.com",
+          "accounts.spotify.com"
+        ],
+        "secrets": true,
+        "playlistWrite": true
+      },
+      "minAppVersion": "0.1.0",
+      "downloadUrl": "https://github.com/PABLO-EXT0/vesper-plugins/releases/download/spotify-import-v0.1.0/spotify-import-0.1.0.vplugin",
+      "sha256": "683a5eba09b38e3ee8f637acf3b9a8f3570c1b8dddaa71daaf9d7948c371494a",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTdUFWL2ZGYlVtR0lxZmZ6b2ljZkRxSWNGb2JZR2hZcmluTGVQN2RNM05yeW9kSnVaOVpNVFJ6SzR1ZjI3MnMvdmFLSkdRSlRBeWpJZDl3MThJQ2xWN0FQV2RGWmR3Q0FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3MDY5MDY3CWZpbGU6c3BvdGlmeS1pbXBvcnQtMC4xLjAudnBsdWdpbgpFYzBxcEs2UEFJTnFUUGJsNzdGTnFmVkFzb2N6R2NTNVZyQWJHa0FNUXlDQXdpbWpaeEZqZW1IY0VWNkl4Q25SYUN6cHNpcmdCRkZVTXliNlhpK29Ddz09Cg=="
     }
   ]
 }
